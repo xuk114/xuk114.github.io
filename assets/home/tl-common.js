@@ -111,7 +111,7 @@ window.KX = (function () {
     '.pd-bits button+button{border-left:1px solid var(--line)}' +
     '.pd-bits button.on{background:var(--accent);color:#fff}' +
     '.pd-read{margin:10px 0 0;font-size:14px;color:var(--muted)}.pd-read b{color:var(--fg);font-variant-numeric:tabular-nums}' +
-    '.wm-map{position:relative}.wm svg{display:block;width:100%;height:auto;cursor:pointer}' +
+    '.wm-map{position:relative}.wm .wm-top{position:absolute;inset:0;height:100%;pointer-events:none;will-change:transform}.wm-off .wm-ring{animation-play-state:paused}.wm svg{display:block;width:100%;height:auto;cursor:pointer}' +
     '.wm circle{fill:color-mix(in srgb,var(--muted) 34%,transparent);transition:fill .15s}' +
     '.wm circle.v{fill:var(--accent)}.wm circle.hov{fill:var(--fg)}' +
     '.wm .wm-ring{fill:none;stroke:var(--accent);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:wmring 2.4s ease-out infinite;pointer-events:none}' +
@@ -285,10 +285,11 @@ window.KX = (function () {
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
   }
 
-  // ---- 音乐：点封面才加载 YouTube 播放器，停在页面一角，滚动时继续放；再点封面或 ✕ 关掉 ----
+  // ---- 音乐：点封面才加载 YouTube 播放器，在封面下面展开，跟着页面走（很宽的屏幕上悬浮在右下角，见 bento.css）；再点封面或 ✕ 关掉 ----
   function tune() {
-    var btn = document.querySelector('.tune'), dock = null; if (!btn) return;
-    function close() { if (!dock) return; dock.remove(); dock = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+    var btn = document.querySelector('.tune'), dock = null, map = document.querySelector('.map'); if (!btn) return;
+    function hold(on) { if (map) { map.style.minHeight = on ? map.offsetHeight + 'px' : ''; map.style.alignSelf = on ? 'start' : ''; } } // 旁边的地图卡保持原高，不被播放器撑高
+    function close() { if (!dock) return; hold(false); dock.remove(); dock = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
     btn.addEventListener('click', function () {
       if (dock) return close();
       var id = btn.dataset.yt, from = '&start=' + btn.dataset.start, name = btn.dataset.title + ' by ' + btn.dataset.artist;
@@ -296,7 +297,10 @@ window.KX = (function () {
       dock.innerHTML = '<p><b>' + btn.dataset.title + '<small>' + btn.dataset.artist + '</small></b><a target="_blank" rel="noopener" href="' + btn.dataset.apple + '">Apple Music</a><button type="button" aria-label="Close player">✕</button></p>' +
         '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0' + from + '" title="' + name + '" allow="autoplay *; encrypted-media *; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
       dock.querySelector('button').addEventListener('click', function () { close(); btn.focus({ preventScroll: true }); });
-      document.body.appendChild(dock); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
+      hold(true); btn.closest('section').appendChild(dock); btn.classList.add('on');
+      var h = dock.offsetHeight + 'px', side = getComputedStyle(dock).position === 'fixed';
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dock.animate(side ? [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }] : [{ height: 0, marginTop: 0, opacity: 0 }, { height: h, opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' }).onfinish = reveal; else reveal();
+      function reveal() { if (dock && !side) dock.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } btn.setAttribute('aria-pressed', 'true');
     });
   }
 
@@ -334,10 +338,10 @@ window.KX = (function () {
       try { var sv = JSON.parse(localStorage.getItem(key)); if (Array.isArray(sv)) visited = sv; } catch (e) {}
     }
     el.classList.add('wm');
-    el.innerHTML = '<div class="wm-map"><svg viewBox="0 0 ' + W.cols * U + ' ' + W.rows * U + '" role="img" aria-label="Dot map of the world with the places I have been highlighted"></svg><span class="wm-tip"></span></div>' +
+    el.innerHTML = '<div class="wm-map"><svg viewBox="0 0 ' + W.cols * U + ' ' + W.rows * U + '" role="img" aria-label="Dot map of the world with the places I have been highlighted"></svg><svg class="wm-top" viewBox="0 0 ' + W.cols * U + ' ' + W.rows * U + '" aria-hidden="true"></svg><span class="wm-tip"></span></div>' +
       '<p class="wm-read"></p>' +
       (edit ? '<p class="wm-hint"><span class="todo">预览模式：直接点地图，标记或取消你去过的国家 / 地区（会记在这个浏览器里）。选完把上面这行名单发给我。</span></p>' : '');
-    var svg = el.querySelector('svg'), tip = el.querySelector('.wm-tip'), read = el.querySelector('.wm-read');
+    var svg = el.querySelector('svg'), topSvg = el.querySelector('.wm-top'), tip = el.querySelector('.wm-tip'), read = el.querySelector('.wm-read');
     var owner = {}, dots = [], homeDot = null;
     W.c.forEach(function (c, i) {
       dots[i] = c[1].map(function (idx) {
@@ -351,15 +355,15 @@ window.KX = (function () {
     if (homeDot) {
       var ring = document.createElementNS(NS, 'circle');
       ring.setAttribute('cx', homeDot.getAttribute('cx')); ring.setAttribute('cy', homeDot.getAttribute('cy')); ring.setAttribute('r', 5);
-      ring.setAttribute('class', 'wm-ring'); svg.appendChild(ring);
-      homeDot.setAttribute('r', 4.6); homeDot.classList.add('home'); svg.appendChild(homeDot);
+      ring.setAttribute('class', 'wm-ring'); topSvg.appendChild(ring);
+      homeDot.setAttribute('r', 4.6); homeDot.classList.add('home'); topSvg.appendChild(homeDot);
     }
     // 航线风格（默认）：从 home 出发，向每个去过的地方画一条弧线。传 style:'dots' 可退回只点亮的样式。
     var arcG = null, arcOf = {};
     if ((opt.style || 'arcs') === 'arcs' && homeDot) {
       el.classList.add('wm-arcs-on');
       arcG = document.createElementNS(NS, 'g'); arcG.setAttribute('class', 'wm-arcs');
-      svg.insertBefore(arcG, ring);
+      topSvg.insertBefore(arcG, ring);
     }
     function mk(tag, attrs) {
       var n = document.createElementNS(NS, tag);
@@ -436,6 +440,8 @@ window.KX = (function () {
       if (h) { tip.textContent = W.c[h.i][0]; tip.style.left = h.x + 'px'; tip.style.top = h.y + 'px'; tip.style.opacity = 1; }
       else tip.style.opacity = 0;
     });
+    // 会动的线和亮点单独一层，不连累底下两千个点重画；滚出屏幕就停
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { var on = es[es.length - 1].isIntersecting; el.classList.toggle('wm-off', !on); if (on) topSvg.unpauseAnimations(); else topSvg.pauseAnimations(); }).observe(el);
     svg.addEventListener('mouseleave', function () { setHov(-1); tip.style.opacity = 0; });
     if (edit) {
       svg.addEventListener('click', function (ev) {

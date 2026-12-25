@@ -2,6 +2,8 @@
 // 卡片本身不用 backdrop-filter（大面积时每帧都要重新截取背后的画面，4K 高刷屏吃不消），只叠半透明填充和高光。
 // 图案钉在页面坐标上，和内容一起滚，不需要脚本去追滚动位置，所以不会抖。画布只比视口高一截，
 // 快滚出这一截时才整块挪动并重画一次，平时滚动没有任何开销。
+// 手机上改用一组 512 px 高的小画布拼起来（tiled）：滚动时一次最多补一小块，没有整块重画的那一下卡顿，
+// Safari 收放地址栏也不用重建。
 // KX.glassCards('section.c, article.c')。没有 WebGL 时什么都不做，页面保持 glass.css 里的普通磨砂。
 (function () {
   window.KX = window.KX || {};
@@ -48,27 +50,34 @@
     var cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return false;
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn('glass shader', gl.getShaderInfoLog(s)); }
-    var rep = document.querySelector('.rep'), pr = gl.createProgram(), U = {};
+    var rep = document.querySelector('.rep'), pr, U, tiled = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+    function isDark() { return root.classList.contains('dark') || (!root.classList.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches); }
+    function setup() {
+    pr = gl.createProgram(); U = {};
     sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
     gl.useProgram(pr); gl.uniform3fv(u('ag'), flat(ART)); gl.uniform1f(u('mul'), rep ? .6 : 1);
-    function isDark() { return root.classList.contains('dark') || (!root.classList.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches); }
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    return true;
+    }
+    if (!setup()) return false;
     function u(n) { return U[n] || (U[n] = gl.getUniformLocation(pr, n)); }
     function flat(a) { return new Float32Array([].concat.apply([], a)); }
     function rgba(a) { return flat(a.map(function (k) { return [k[0] / 255, k[1] / 255, k[2] / 255, k[3]]; })); }
 
-    var box = document.createElement('div'); box.className = 'gl-box'; box.setAttribute('aria-hidden', 'true'); box.appendChild(cv); document.body.appendChild(box); root.classList.add('gl');
+    var box = document.createElement('div'); box.className = 'gl-box'; box.setAttribute('aria-hidden', 'true'); if (!tiled) box.appendChild(cv); document.body.appendChild(box); root.classList.add('gl');
     var els = [].slice.call(document.querySelectorAll(sel)).slice(0, MAX), rad = [], W = 0, H = 0, px = 1, raf = 0, top = 0, dead = false;
+    var T = 512, AHEAD = 768, tiles = [], ver = 0, settle = 0; // 手机：每块的高度、屏幕外提前画多远
     function skin() {
       var dark = isDark(), k = SKIN[dark ? 'dark' : 'light'];
       gl.uniform3fv(u('pl'), flat(PAL[dark ? 'dark' : 'light'].map(function (x) { var n = parseInt(x, 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; })));
       gl.uniform3f(u('bg'), k.bg[0] / 255, k.bg[1] / 255, k.bg[2] / 255); gl.uniform1f(u('sat'), k.sat); gl.uniform4fv(u('ac'), rgba(k.art));
-      ask();
+      dirty();
     }
     function frame() { gl.uniform2f(u('cv'), cv.width, cv.height); gl.uniform2f(u('vp'), W, TALL); gl.uniform1f(u('clr'), rep ? rep.clientWidth / 2 + 12 : -1e5); gl.uniform1f(u('px'), px); }
     function size() {
+      if (tiled) return sizeTiles();
       W = root.clientWidth; H = window.innerHeight; var h = H + 2 * PAD;
       px = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (W * h))); // 像素总数封顶 900 万（不是每帧都画，可以给足清晰度）
       cv.width = Math.round(W * px); cv.height = Math.round(h * px); cv.style.width = W + 'px'; cv.style.height = h + 'px';
@@ -76,21 +85,47 @@
       rad = els.map(function (e) { return parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; }); draw();
     }
     var R = new Float32Array(MAX * 4), Q = new Float32Array(MAX);
+    function cards(a, b, y) { // 页面坐标 a..b 之间的卡片交给着色器
+      var n = 0;
+      els.forEach(function (e, i) { var r = e.getBoundingClientRect(); if (r.bottom + y < a || r.top + y > b || !r.width) return; R.set([r.left, r.top + y, r.width, r.height], n * 4); Q[n++] = Math.min(rad[i], r.width / 2, r.height / 2); });
+      gl.uniform4fv(u('rc'), R); gl.uniform1fv(u('rr'), Q); gl.uniform1f(u('nc'), n); gl.uniform1f(u('pad'), a); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function sizeTiles() {
+      H = window.innerHeight; var w = root.clientWidth, n = Math.ceil((Math.max(H, screen.height, screen.width) + 2 * AHEAD) / T) + 1;
+      if (w === W && n === tiles.length) return ask(); // 只是地址栏收放
+      W = w; px = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(W * px); cv.height = Math.round(T * px);
+      gl.viewport(0, 0, cv.width, cv.height); frame();
+      while (tiles.length < n) { var c = document.createElement('canvas'); box.appendChild(c); tiles.push({ el: c, k: null, ver: -1 }); }
+      tiles.forEach(function (t) { t.el.width = cv.width; t.el.height = cv.height; t.el.style.width = W + 'px'; t.el.style.height = T + 'px'; t.g = t.el.getContext('2d', { alpha: false }); t.k = null; t.el.style.visibility = 'hidden'; });
+      rad = els.map(function (e) { return parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0; }); draw();
+    }
+    function drawTiles() {
+      var y = window.pageYOffset, k, t, far = [], a = Math.max(0, Math.floor((y - AHEAD) / T)), b = Math.floor((y + H + AHEAD) / T);
+      function paint(k) { t = tiles[k % tiles.length]; cards(k * T, k * T + T, y); t.g.drawImage(cv, 0, 0); if (t.k !== k) { t.el.style.transform = 'translateY(' + k * T + 'px)'; t.el.style.visibility = ''; } t.k = k; t.ver = ver; }
+      for (k = a; k <= b; k++) {
+        t = tiles[k % tiles.length]; if (t.k === k && t.ver === ver) continue;
+        if (k * T < y + H && k * T + T > y) paint(k); else if (t.k !== k || !settle) far.push(k); // 屏幕里的马上画，屏幕外的一帧补一块
+      }
+      far.sort(function (p, q) { var m = (y + H / 2) / T - .5; return Math.abs(p - m) - Math.abs(q - m); });
+      if (far.length) paint(far[0]); if (far.length > 1) ask();
+    }
+    function dirty() { ver++; ask(); if (tiled) { clearTimeout(settle); settle = setTimeout(function () { settle = 0; ask(); }, 150); } }
     function draw() {
-      if (dead) return; var n = 0;
+      if (dead) return; if (tiled) return drawTiles();
       var y = window.pageYOffset; top = Math.round(y - PAD);
-      els.forEach(function (e, i) { var r = e.getBoundingClientRect(); if (r.bottom < -PAD || r.top > H + PAD || !r.width) return; R.set([r.left, r.top + y, r.width, r.height], n * 4); Q[n++] = Math.min(rad[i], r.width / 2, r.height / 2); });
-      gl.uniform4fv(u('rc'), R); gl.uniform1fv(u('rr'), Q); gl.uniform1f(u('nc'), n); gl.uniform1f(u('pad'), top); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      cards(top, top + H + 2 * PAD, y);
       cv.style.transform = 'translateY(' + top + 'px)';
     }
     function tick() { raf = 0; draw(); }
-    function scrolled() { if (Math.abs(window.pageYOffset - PAD - top) > PAD * .55) ask(); }
+    function scrolled() { if (tiled || Math.abs(window.pageYOffset - PAD - top) > PAD * .55) ask(); }
     function ask() { if (!raf) raf = requestAnimationFrame(tick); }
     window.addEventListener('scroll', scrolled, { passive: true }); window.addEventListener('resize', size);
-    if (window.ResizeObserver) { var ro = new ResizeObserver(ask); els.forEach(function (e) { ro.observe(e); }); }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(dirty); els.forEach(function (e) { ro.observe(e); }); }
     new MutationObserver(skin).observe(root, { attributes: true, attributeFilter: ['class'] });
     var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', skin);
-    cv.addEventListener('webglcontextlost', function () { dead = true; root.classList.remove('gl'); box.remove(); }); // 显卡重置：退回普通磨砂
+    cv.addEventListener('webglcontextrestored', function () { if (tiled && setup()) { dead = false; W = 0; skin(); size(); } });
+    cv.addEventListener('webglcontextlost', function (e) { dead = true; if (tiled) return e.preventDefault(); // 手机切到后台会收回显卡资源：已画好的小块还在，回来再接着画
+       root.classList.remove('gl'); box.remove(); }); // 显卡重置：退回普通磨砂
     skin(); size();
     return true;
   };

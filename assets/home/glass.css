@@ -203,7 +203,7 @@
 }
 
 /* ---------- 10. 折射：glassbg.js 起作用时 <html> 带 .gl，背景和卡片里的折射都由一张画布画，卡片不再用 backdrop-filter ---------- */
-.glass.gl { --g-bf-on: none; }
+:root.glass.gl.gl { --g-bf-on: none; } /* .gl 写两遍：优先级要高过深色主题的 :root.glass:not(.light)，否则深色下磨砂关不掉 */
 .glass.gl body { position: relative; }
 .gl-box { position: absolute; z-index: -1; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; }
 .gl-box canvas { position: absolute; left: 0; top: 0; display: block; will-change: transform; }

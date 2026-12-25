@@ -668,8 +668,12 @@ function syncBtn() {
   ppBtn.querySelector('path').setAttribute('d', ICON[st]);
   ppBtn.setAttribute('aria-label', st === 'pause' ? 'Pause' : st === 'replay' ? 'Replay' : 'Play');
 }
+var touch = window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches, scrollAt = -1e9, skip = false;
+if (touch) window.addEventListener('scroll', function () { scrollAt = performance.now(); }, { passive: true });
 function frame() {
   if (!playing) return;
+  /* phones: draw every other frame while the page is scrolling, so scrolling gets the time */
+  if (touch && performance.now() - scrollAt < 160 && (skip = !skip)) { raf = requestAnimationFrame(frame); return; }
   cur = film0 + (performance.now() - wall0) / 1000;
   if (cur >= DUR) { cur = DUR; playing = false; render(cur); syncBtn(); return; }
   render(cur);

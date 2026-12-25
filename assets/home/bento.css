@@ -39,9 +39,11 @@ h1 span { font-size: 17px; font-weight: 500; color: var(--muted); margin-left: 6
 .hire { grid-area: hire; background: var(--soft); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); text-decoration: none; display: flex; flex-direction: column; }
 .hire:hover { color: inherit; border-color: var(--accent); }
 .hire .lbl { color: var(--accent); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 2s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
-@media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.lbl .dot { position: relative; }
+.lbl .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--ok); opacity: 0; animation: pulse 2s infinite; } /* 只动 transform 和 opacity，不用每帧重画 */
+@keyframes pulse { 0% { transform: none; opacity: .55; } 100% { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lbl .dot::after { animation: none; } }
 .hire strong { font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: var(--fg); }
 .hire p.d { font-size: 13.5px; margin: 8px 0 14px; max-width: 46em; }
 .hire .go { margin-top: auto; align-self: flex-start; background: var(--accent); color: var(--onaccent); font-weight: 700; font-size: 13.5px; padding: 7px 13px; border-radius: 999px; text-decoration: none; }
@@ -332,7 +334,7 @@ section.c.bq .bq-view { background: color-mix(in srgb, var(--fg) 7%, transparent
 /* 手机上论文图占满宽度，高度跟着图走 */
 @media (max-width: 520px) { .p img { height: auto; } }
 
-/* 音乐：封面缩略图 + 停在角落的播放器 */
+/* 音乐：封面缩略图 + 在下面展开的播放器 */
 .tune { position: relative; display: block; width: 100%; aspect-ratio: 4/3; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #0d1420; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tune img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .35s cubic-bezier(.32, .72, 0, 1); }
 .tune i { position: absolute; right: 8px; bottom: 8px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
@@ -340,13 +342,17 @@ section.c.bq .bq-view { background: color-mix(in srgb, var(--fg) 7%, transparent
 .tune.on i::before { left: 11px; top: 11px; width: 10px; height: 10px; border: 0; border-radius: 2px; background: #16202c; }
 .tune:hover img { transform: scale(1.05); }
 .tune:focus-visible, .dock :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dock { position: fixed; z-index: 55; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: min(320px, 100vw - 24px); box-sizing: border-box; padding: 7px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 50px rgba(40, 24, 10, .34); animation: dock .32s cubic-bezier(.32, .72, 0, 1); }
-.dock p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 1px 2px 6px 9px; font-size: 13.5px; }
+.dock { margin-top: 14px; overflow: hidden; }
+.dock p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 0 8px; font-size: 13.5px; }
 .dock b { color: var(--fg); font-weight: 700; flex: 1; line-height: 1.25; } .dock small { display: block; font-size: 12px; font-weight: 500; color: var(--text); } .dock a { color: var(--accent); font-size: 12.5px; font-weight: 600; text-decoration: none; }
 .dock button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--text); font-size: 12px; cursor: pointer; }
 .dock iframe { display: block; width: 100%; height: 200px; border: 0; border-radius: 16px; background: #000; }
-.glass .dock { background: color-mix(in srgb, var(--card) 78%, transparent); border-color: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
-@media (max-width: 1290px) { .dock { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); } }
-@media (max-width: 520px) { .dock { right: 12px; } .tune i { right: 6px; bottom: 6px; scale: .82; transform-origin: 100% 100%; } }
-@keyframes dock { from { opacity: 0; transform: translateY(24px); } }
-@media (prefers-reduced-motion: reduce) { .dock { animation: none; } .tune img { transition: none; } }
+/* 页面两侧空得下播放器时（内容宽 1120）悬浮在右下角，宽度随旁边的空白在 200 到 300 之间变（YouTube 要求至少 200）；没有 WebGL 的磨砂退路里卡片会困住 fixed，仍留在卡片内 */
+@media (min-width: 1500px) {
+  :root:is(.gl, :not(.glass)) .dock { position: fixed; z-index: 55; right: clamp(8px, 50vw - 780px, 18px); bottom: 18px; width: clamp(200px, 50vw - 584px, 300px); box-sizing: border-box; margin: 0; padding: 7px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 50px rgba(40, 24, 10, .34); }
+  :root:is(.gl, :not(.glass)) .dock p { padding: 1px 2px 6px 9px; }
+  @media (max-width: 1799px) { :root:is(.gl, :not(.glass)) .dock p { flex-wrap: wrap; gap: 4px 8px; } .dock b { flex: 1 1 0; } .dock a { order: 3; flex-basis: 100%; } }
+  :root.gl .dock { background: color-mix(in srgb, var(--card) 78%, transparent); border-color: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
+}
+@media (max-width: 520px) { .tune i { right: 6px; bottom: 6px; scale: .82; transform-origin: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .tune img { transition: none; } }
