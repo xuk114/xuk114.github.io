@@ -1,0 +1,233 @@
+/* Liquid Glass 覆盖层：叠在 bento.css 之后加载，只改视觉，不改内容和交互。
+   需要 <html class="glass">（timeline-glass.html 写在标记里；blobq-llm.html 带 ?glass 时由脚本加上）。
+   结构：1 变量（浅 / 深各一套） 2 背景色团 3 玻璃卡片 4 卡片内的控件和内嵌块 5 招人卡片和浮层
+        6 报告页 7 预览切换条 8 断点 9 退路（不支持 backdrop-filter、减少透明度）。 */
+
+/* ---------- 1. 变量 ---------- */
+/* --card 保持不透明：图表圆点描边、地图弧线端点把它当「表面色」用，这里给的是玻璃叠在背景上之后的近似色。
+   真正的玻璃填充在 --g-clear（半透明，配合 backdrop-filter）和 --g-solid（退路，接近不透明）里。 */
+:root.glass {
+  --r: 30px; --r-in: 18px; --r-img: 20px;
+  --g-fill: var(--g-solid); --hire-fill: var(--hire-solid); --pop-fill: var(--pop-solid);
+  --g-bf: none; --pop-bf: none;
+
+  --bg: #f4eee7; --card: #fcf7f2; --muted: #726c60; --line: rgba(84, 58, 32, .14); --soft: rgba(213, 83, 43, .12);
+  --art:
+    radial-gradient(circle 40vmax at 10% 6%, rgba(255, 160, 118, .66), transparent 70%),
+    radial-gradient(circle 34vmax at 92% 10%, rgba(255, 204, 122, .62), transparent 70%),
+    radial-gradient(circle 30vmax at 58% 52%, rgba(255, 190, 170, .40), transparent 72%),
+    radial-gradient(circle 40vmax at 88% 92%, rgba(255, 140, 146, .50), transparent 70%),
+    radial-gradient(circle 38vmax at 12% 90%, rgba(170, 164, 255, .46), transparent 70%);
+  --g-clear: linear-gradient(145deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 46%, rgba(255, 255, 255, 0) 72%), rgba(255, 253, 250, .50);
+  --g-solid: linear-gradient(145deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), rgba(253, 248, 243, .94);
+  --g-bf-on: blur(22px) saturate(1.75);
+  --g-rim: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, .5) 26%, rgba(255, 255, 255, .16) 58%, rgba(255, 255, 255, .78));
+  --g-shadow: 0 0 0 .5px rgba(84, 58, 32, .10), 0 1px 2px rgba(84, 58, 32, .05), 0 16px 36px -18px rgba(96, 56, 24, .30),
+    inset 1px 1px 0 rgba(255, 255, 255, .70), inset -1px -1px 0 rgba(255, 255, 255, .30), inset 0 0 20px rgba(255, 255, 255, .34), inset 0 -12px 18px -14px rgba(255, 255, 255, .85);
+  --g-shadow-hot: 0 0 0 .5px rgba(84, 58, 32, .10), 0 2px 4px rgba(84, 58, 32, .06), 0 28px 48px -20px rgba(96, 56, 24, .42);
+  --hire-clear: linear-gradient(145deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .04) 55%), rgba(204, 226, 247, .56);
+  --hire-solid: linear-gradient(145deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), rgba(228, 239, 249, .95);
+  --hire-rim: linear-gradient(135deg, rgba(255, 255, 255, 1), rgba(96, 160, 220, .5) 30%, rgba(38, 110, 180, .24) 60%, rgba(225, 240, 255, .9));
+  --hire-rim-hot: linear-gradient(135deg, rgba(130, 184, 234, 1), rgba(38, 110, 180, .75) 30%, rgba(38, 110, 180, .55) 60%, rgba(110, 170, 226, .95));
+  --pop-clear: rgba(236, 244, 252, .72);
+  --pop-solid: #e9f2fb;
+  --pop-bf-on: blur(30px) saturate(1.6);
+  --pop-shadow: 0 30px 50px -22px rgba(96, 48, 20, .45), inset 0 0 18px rgba(255, 255, 255, .28);
+  --cap: linear-gradient(180deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .52));
+  --cap-line: rgba(255, 255, 255, .8);
+  --cap-shadow: 0 0 0 .5px rgba(84, 58, 32, .14), 0 1px 2px rgba(84, 58, 32, .10), inset 0 1px 0 rgba(255, 255, 255, .95);
+  --well: rgba(104, 70, 36, .06);
+  --well-shadow: inset 0 1px 2px rgba(84, 58, 32, .09), 0 1px 0 rgba(255, 255, 255, .65);
+  --chip: rgba(255, 255, 255, .6);
+  --ring: rgba(255, 255, 255, .6);
+  --bar: rgba(30, 26, 24, .74);
+}
+@media (prefers-color-scheme: dark) {
+  :root.glass:not(.light) {
+    --bg: #0e0c0b; --card: #1e1b19; --muted: #a39d91; --line: rgba(255, 240, 225, .12); --soft: rgba(240, 138, 99, .15);
+    --art:
+      radial-gradient(circle 40vmax at 10% 6%, rgba(206, 86, 40, .56), transparent 70%),
+      radial-gradient(circle 34vmax at 92% 10%, rgba(156, 100, 30, .44), transparent 70%),
+      radial-gradient(circle 30vmax at 58% 52%, rgba(120, 50, 40, .30), transparent 72%),
+      radial-gradient(circle 40vmax at 88% 92%, rgba(156, 48, 74, .46), transparent 70%),
+      radial-gradient(circle 38vmax at 12% 90%, rgba(70, 66, 160, .46), transparent 70%);
+    --g-clear: linear-gradient(145deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03) 46%, rgba(255, 255, 255, 0) 72%), rgba(24, 21, 19, .56);
+    --g-solid: linear-gradient(145deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 60%), rgba(27, 24, 22, .96);
+    --g-bf-on: blur(24px) saturate(1.6);
+    --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .12) 28%, rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .24));
+    --g-shadow: 0 1px 2px rgba(0, 0, 0, .30), 0 20px 40px -20px rgba(0, 0, 0, .70), inset 1px 1px 0 rgba(255, 255, 255, .09), inset -1px -1px 0 rgba(255, 255, 255, .03), inset 0 0 20px rgba(255, 255, 255, .04), inset 0 -12px 18px -14px rgba(255, 255, 255, .12);
+    --g-shadow-hot: 0 2px 4px rgba(0, 0, 0, .35), 0 30px 50px -20px rgba(0, 0, 0, .85);
+    --hire-clear: linear-gradient(145deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 55%), rgba(26, 54, 82, .54);
+    --hire-solid: linear-gradient(145deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 60%), rgba(22, 34, 46, .96);
+    --hire-rim: linear-gradient(135deg, rgba(205, 230, 255, .58), rgba(120, 178, 228, .30) 30%, rgba(120, 178, 228, .12) 60%, rgba(180, 215, 245, .40));
+    --hire-rim-hot: linear-gradient(135deg, rgba(170, 212, 248, 1), rgba(120, 178, 228, .75) 30%, rgba(120, 178, 228, .5) 60%, rgba(160, 205, 244, .9));
+    --pop-clear: rgba(20, 31, 42, .74);
+    --pop-solid: #15202b;
+    --pop-bf-on: blur(30px) saturate(1.5);
+    --pop-shadow: 0 30px 50px -20px rgba(0, 0, 0, .8), inset 0 0 18px rgba(255, 255, 255, .03);
+    --cap: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .07));
+    --cap-line: rgba(255, 255, 255, .13);
+    --cap-shadow: 0 1px 2px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .16);
+    --well: rgba(0, 0, 0, .24);
+    --well-shadow: inset 0 1px 2px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .06);
+    --chip: rgba(255, 255, 255, .10);
+    --ring: rgba(255, 255, 255, .16);
+    --bar: rgba(30, 26, 24, .74);
+  }
+}
+:root.glass.dark {
+  --bg: #0e0c0b; --card: #1e1b19; --muted: #a39d91; --line: rgba(255, 240, 225, .12); --soft: rgba(240, 138, 99, .15);
+  --art:
+    radial-gradient(circle 40vmax at 10% 6%, rgba(206, 86, 40, .56), transparent 70%),
+    radial-gradient(circle 34vmax at 92% 10%, rgba(156, 100, 30, .44), transparent 70%),
+    radial-gradient(circle 30vmax at 58% 52%, rgba(120, 50, 40, .30), transparent 72%),
+    radial-gradient(circle 40vmax at 88% 92%, rgba(156, 48, 74, .46), transparent 70%),
+    radial-gradient(circle 38vmax at 12% 90%, rgba(70, 66, 160, .46), transparent 70%);
+  --g-clear: linear-gradient(145deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .03) 46%, rgba(255, 255, 255, 0) 72%), rgba(24, 21, 19, .56);
+  --g-solid: linear-gradient(145deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 60%), rgba(27, 24, 22, .96);
+  --g-bf-on: blur(24px) saturate(1.6);
+  --g-rim: linear-gradient(135deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .12) 28%, rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .24));
+  --g-shadow: 0 1px 2px rgba(0, 0, 0, .30), 0 20px 40px -20px rgba(0, 0, 0, .70), inset 1px 1px 0 rgba(255, 255, 255, .09), inset -1px -1px 0 rgba(255, 255, 255, .03), inset 0 0 20px rgba(255, 255, 255, .04), inset 0 -12px 18px -14px rgba(255, 255, 255, .12);
+  --g-shadow-hot: 0 2px 4px rgba(0, 0, 0, .35), 0 30px 50px -20px rgba(0, 0, 0, .85);
+  --hire-clear: linear-gradient(145deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 55%), rgba(26, 54, 82, .54);
+  --hire-solid: linear-gradient(145deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 60%), rgba(22, 34, 46, .96);
+  --hire-rim: linear-gradient(135deg, rgba(205, 230, 255, .58), rgba(120, 178, 228, .30) 30%, rgba(120, 178, 228, .12) 60%, rgba(180, 215, 245, .40));
+  --hire-rim-hot: linear-gradient(135deg, rgba(170, 212, 248, 1), rgba(120, 178, 228, .75) 30%, rgba(120, 178, 228, .5) 60%, rgba(160, 205, 244, .9));
+  --pop-clear: rgba(20, 31, 42, .74);
+  --pop-solid: #15202b;
+  --pop-bf-on: blur(30px) saturate(1.5);
+  --pop-shadow: 0 30px 50px -20px rgba(0, 0, 0, .8), inset 0 0 18px rgba(255, 255, 255, .03);
+  --cap: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .07));
+  --cap-line: rgba(255, 255, 255, .13);
+  --cap-shadow: 0 1px 2px rgba(0, 0, 0, .30), inset 0 1px 0 rgba(255, 255, 255, .16);
+  --well: rgba(0, 0, 0, .24);
+  --well-shadow: inset 0 1px 2px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .06);
+  --chip: rgba(255, 255, 255, .10);
+  --ring: rgba(255, 255, 255, .16);
+  --bar: rgba(30, 26, 24, .74);
+}
+/* 支持 backdrop-filter 时才换成半透明填充；否则保持上面的近不透明退路 */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root.glass { --g-fill: var(--g-clear); --hire-fill: var(--hire-clear); --pop-fill: var(--pop-clear); --g-bf: var(--g-bf-on); --pop-bf: var(--pop-bf-on); }
+}
+
+/* ---------- 2. 背景色团：固定在视口上，卡片滚过时透上来的颜色会跟着变 ---------- */
+.glass body { transition: none; }
+.glass body::before { content: ""; position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; background: var(--art); pointer-events: none; transform: translateZ(0); /* 单独成层，滚动时不重绘渐变 */ }
+
+/* ---------- 3. 玻璃卡片 ---------- */
+/* 泳道里的格子也带 .c 类，所以这里用 section / article 限定，不碰 .lanes .c */
+.glass section.c, .glass article.c, .glass .rep > .c, .glass .rep .stats div {
+  position: relative; background: var(--g-fill); border-color: transparent; border-radius: var(--r);
+  -webkit-backdrop-filter: var(--g-bf); backdrop-filter: var(--g-bf); box-shadow: var(--g-shadow);
+}
+/* 高光描边：1px 的渐变环，左上最亮，沿边变暗，右下再亮回来 */
+.glass section.c::before, .glass article.c::before, .glass .rep > .c::before, .glass .rep .stats div::before, .glass .fold-more::before {
+  content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; background: var(--g-rim); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+
+/* ---------- 4. 卡片内的控件和内嵌块 ---------- */
+.glass .me:not(.pic) > img { box-shadow: 0 0 0 3px var(--ring), 0 12px 24px -12px rgba(60, 30, 10, .5); }
+.glass .me.pic::before { z-index: 1; } /* 高光描边压在照片上面 */
+
+/* 胶囊控件：比卡片更亮的一层玻璃，上沿一道高光 */
+.glass .links a:not(.badge), .glass #theme, .glass .bq-pick button, .glass .ask div span, .glass .fold .more {
+  background: var(--cap); border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+}
+.glass .links a:not(.badge):hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.glass .bq-pick button.on { background: var(--fg); border-color: var(--fg); color: var(--bg); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.glass #theme { color: var(--text); }
+.glass .fold .more { color: var(--accent); }
+.glass .fold .hint { opacity: 1; }
+
+/* 内嵌块：凹进去的一层 */
+.glass .bq-stats div, .glass .bq-detail { background: var(--well); box-shadow: var(--well-shadow); border-radius: var(--r-in); }
+.glass .bq-tag { background: var(--chip); border-radius: 999px; padding: 1px 8px; }
+.glass .bq-tag.ours { background: var(--soft); }
+.glass .bq-desc code, .glass .rep code { background: var(--chip); }
+.glass .p footer .tg { border-radius: 999px; padding: 2px 9px; }
+
+/* 论文卡片：图片圆角和卡片同心（30 − 10）；悬停时阴影加深，用伪元素淡入，不直接动 box-shadow */
+.glass .p img { border-radius: var(--r-img); box-shadow: 0 0 0 .5px rgba(84, 58, 32, .12); }
+.glass article.p::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: var(--g-shadow-hot); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.glass article.p:hover::after { opacity: 1; }
+
+/* ---------- 5. 可展开的卡片（自我介绍、招人）和浮层 ---------- */
+/* 玻璃层放在 ::after 上而不是卡片本身：带 backdrop-filter 的元素会成为 backdrop root，
+   它的子元素（向下展开的浮层）就模糊不到卡片外面的内容了。 */
+.glass section.fold { z-index: 3; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.glass section.fold { --fill: var(--g-fill); }
+.glass section.hire { --fill: var(--hire-fill); }
+.glass section.fold::after { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: var(--fill);
+  -webkit-backdrop-filter: var(--g-bf); backdrop-filter: var(--g-bf); box-shadow: var(--g-shadow); pointer-events: none; }
+.glass section.hire::before { background: var(--hire-rim); }
+.glass section.hire:hover::before { background: var(--hire-rim-hot); }
+.glass .hire .go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(0, 0, 0, .10), 0 8px 16px -8px var(--accent); }
+.glass .fold-more::before { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+  .glass section.fold:is(:hover, .open, :has(:focus-visible)) { z-index: 4; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  /* 浮层盖在别的卡片内容上：填充比卡片更实，模糊更重，保证字清楚 */
+  .glass .fold-more, .glass .fold.open .fold-more {
+    background: var(--pop-fill); -webkit-backdrop-filter: var(--pop-bf); backdrop-filter: var(--pop-bf);
+    border-color: transparent; border-radius: 0 0 var(--r) var(--r); box-shadow: var(--pop-shadow);
+  }
+  .glass .fold-more::before { display: block; }
+}
+
+/* ---------- 6. 报告页（blobq-llm.html?glass）：正文直接排在背景上，色团压淡 ---------- */
+.glass:has(.rep) body::before { opacity: .6; }
+.glass .rep .stats div { --r: 20px; }
+
+/* ---------- 7. 预览切换条：烟色玻璃胶囊，内容从下面滚过（不支持 backdrop-filter 时保持 switcher.js 原样） ---------- */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass .pv-bar { background: var(--bar); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+    box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .10); }
+}
+
+/* ---------- 8. 断点 ---------- */
+@media (max-width: 900px) {
+  /* 窄屏下泳道格子是一块块色块，给它小圆角 */
+  .glass .lanes .c { border-radius: 12px; overflow: hidden; }
+}
+@media (max-width: 520px) {
+  :root.glass { --r: 26px; --r-in: 14px; --r-img: 16px; }
+}
+
+/* ---------- 9. 退路 ---------- */
+/* 系统要求减少透明度：换回近不透明填充，关掉背景模糊 */
+@media (prefers-reduced-transparency: reduce) {
+  :root.glass { --g-fill: var(--g-solid); --hire-fill: var(--hire-solid); --pop-fill: var(--pop-solid); --g-bf: none; --pop-bf: none; }
+  .glass .pv-bar { background: rgba(24, 24, 27, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---------- 10. 折射：glassbg.js 起作用时 <html> 带 .gl，背景和卡片里的折射都由一张画布画，卡片不再用 backdrop-filter ---------- */
+.glass.gl { --g-bf-on: none; }
+.glass.gl body { position: relative; }
+.gl-box { position: absolute; z-index: -1; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; }
+.gl-box canvas { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
+.glass.gl .p:hover { transform: none; } /* 折射画在画布上，卡片不能自己移动 */
+
+/* ---------- 11. 展开的浮层：真正盖在下面内容上的一块玻璃，边缘折射 + 高光，中间磨砂 ---------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+  .glass .fold-more, .glass .fold.open .fold-more { border: 0; left: -1px; right: -1px; padding: 16px 23px 24px; -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: var(--pop-lg, blur(14px) saturate(1.7));
+    box-shadow: 0 34px 54px -26px rgba(70, 36, 14, .5), inset 0 -1px 1px rgba(255, 255, 255, .55), inset 0 -16px 22px -18px rgba(255, 255, 255, .7), inset 14px 0 18px -16px rgba(255, 255, 255, .5), inset -14px 0 18px -16px rgba(255, 255, 255, .5); }
+  .glass .fold-more::before { inset: 0; padding: 0 1.2px 1.2px; background: var(--g-rim); }
+  .glass section.fold:is(:hover, .open, :has(:focus-visible))::before { background: var(--g-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; padding-bottom: 0; }
+}
+:root.glass { --pop-clear: linear-gradient(180deg, rgba(222, 237, 252, .86), rgba(236, 245, 254, .80)); }
+:root.glass.dark { --pop-clear: linear-gradient(180deg, rgba(22, 42, 62, .84), rgba(17, 29, 41, .80)); }
+@media (prefers-color-scheme: dark) { :root.glass:not(.light) { --pop-clear: linear-gradient(180deg, rgba(22, 42, 62, .84), rgba(17, 29, 41, .80)); } }
+/* 自我介绍的浮层用中性底色，招人的带一点蓝 */
+:root.glass { --pane-me: linear-gradient(180deg, rgba(255, 253, 249, .80), rgba(255, 253, 250, .72)); }
+:root.glass.dark { --pane-me: linear-gradient(180deg, rgba(38, 34, 31, .74), rgba(26, 23, 21, .68)); }
+@media (prefers-color-scheme: dark) { :root.glass:not(.light) { --pane-me: linear-gradient(180deg, rgba(38, 34, 31, .74), rgba(26, 23, 21, .68)); } }
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) { .glass .me .fold-more { background: var(--pane-me); } }
+@media (prefers-reduced-transparency: reduce) { .glass .fold-more, .glass .me .fold-more { background: var(--pop-solid) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+
+/* Latest Projects 的着色（颜色在 bento.css） */
+.glass section.c.bq { background: var(--tint), var(--g-fill); border-color: transparent;
+  box-shadow: var(--tint-lift), inset 0 0 0 1.5px rgba(255, 255, 255, calc(var(--hi, .75) * .6)), inset 0 0 22px rgba(255, 255, 255, calc(var(--hi, .75) * .5)); }
+:root.glass.dark section.c.bq { --hi: .16; } @media (prefers-color-scheme: dark) { :root.glass:not(.light) section.c.bq { --hi: .16; } }
+.glass section.c.bq::before { background: var(--tint-rim); padding: 1.8px; }

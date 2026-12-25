@@ -1,0 +1,143 @@
+---
+layout: bare
+permalink: /
+redirect_from:
+  - /about/
+  - /about.html
+---
+<!doctype html>
+<html lang="en" class="glass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kaixin Xu</title>
+<meta name="description" content="Kaixin Xu (徐凯昕), Senior Research Engineer at IAIC, A*STAR and PhD candidate at NTU. Neural network compression and efficient large models.">
+<link rel="canonical" href="https://xuk114.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kaixin Xu">
+<meta property="og:description" content="Kaixin Xu (徐凯昕), Senior Research Engineer at IAIC, A*STAR and PhD candidate at NTU. Neural network compression and efficient large models.">
+<meta property="og:url" content="https://xuk114.github.io/">
+<meta name="google-site-verification" content="{{ site.google_site_verification }}">
+<meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
+<link rel="icon" href="images/favicon-32x32.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/home/bento.css?v=abe79a66">
+<link rel="stylesheet" href="assets/home/glass.css?v=eaa05b69">
+<link rel="stylesheet" href="assets/home/nav.css?v=c995642d">
+{% include analytics.html %}
+</head>
+<body>
+<div class="grid v-lanes" id="grid">
+  <section class="c me pic fold">
+    <img src="assets/home/me-avatar.jpg?v=31519a48" width="1100" height="1038" alt="Kaixin's avatar: a manga saxophonist wearing headphones, looking up at the stars">
+    <div>
+      <h1>Kaixin Xu <span>徐凯昕</span></h1>
+      <p class="tagline">I like making big neural nets small <span class="nb">🧠✂️📉</span></p>
+      <p class="sub">Senior Research Engineer at IAIC (formerly I2R), A*STAR, and a 4th-year PhD candidate at NTU.</p>
+      <p class="links">
+        <a target="_blank" rel="noopener" href="mailto:xu_kaixin@a-star.edu.sg">Email</a><a target="_blank" rel="noopener" class="badge" href="https://scholar.google.com/citations?user=NBIqaHQAAAAJ" title="Google Scholar"><img src="https://img.shields.io/endpoint?logo=Google%20Scholar&url=https://cdn.jsdelivr.net/gh/xuk114/xuk114.github.io@google-scholar-stats/gs_data_shieldsio.json&labelColor=f6f6f6&color=9cf&style=flat&label=citations" alt="Google Scholar citations"></a><a target="_blank" rel="noopener" href="https://github.com/Akimoto-Cris">GitHub</a><a target="_blank" rel="noopener" href="https://www.linkedin.com/in/kaixin-xu">LinkedIn</a><button class="more" type="button" aria-expanded="false" aria-controls="about-more">About me</button>
+      </p>
+    </div>
+    <span class="hint">hover for more</span>
+    <div class="fold-more" id="about-more">
+      <p>I work on <b>neural network compression</b> (pruning, quantization) and efficient large models, and have published in TPAMI, TIP, TNNLS, CVPR, ICCV and ECCV.</p>
+      <p>I'm doing my PhD part-time at <a target="_blank" rel="noopener" href="https://www.ntu.edu.sg/">NTU</a> (南洋理工大学) with <a target="_blank" rel="noopener" href="https://personal.ntu.edu.sg/wslin/Home.html">Prof. Weisi Lin</a> (林维斯), in the Media and Interactive Computing Lab. Before that, I got my master's from <a target="_blank" rel="noopener" href="https://www.iss.nus.edu.sg/">NUS</a> (新加坡国立大学) and my bachelor's from <a target="_blank" rel="noopener" href="https://www.sysu.edu.cn/sysuen/">Sun Yat-sen University</a> (中山大学).</p>
+    </div>
+  </section>
+
+  <section class="c hire fold" id="hire">
+    <p class="lbl"><i class="dot"></i>Open for Internship <span class="right hint">hover for details</span></p>
+    <strong>Master's interns, efficient large models</strong>
+    <p class="d">Our team is looking for multiple master's internship students.</p>
+    <div class="fold-more" id="hire-more">
+      <dl>
+        <dt>The work</dt><dd>Cutting-edge technologies for truly efficient, secure and practical large AI systems, including LLMs, VLMs and more.</dd>
+        <dt>You have</dt><dd>Solid project or research experience in deep learning, a strong problem-solving mindset and good development skills. You are currently matriculated in Singapore.</dd>
+        <dt>We offer</dt><dd>Internship compensation, a state-of-the-art R&amp;D platform, and opportunities for referral.</dd>
+        <dt>The team</dt><dd>Members from Stanford, PKU, BJTU, NUS and NTU, with publications in CVPR, ICCV, ECCV, NeurIPS, ACL, TPAMI, TIP and TNNLS.</dd>
+      </dl>
+    </div>
+    <div class="acts">
+      <a target="_blank" rel="noopener" class="go" href="mailto:xu_kaixin@a-star.edu.sg">Send me your CV →</a>
+      <button class="more" type="button" aria-expanded="false" aria-controls="hire-more">Details</button>
+    </div>
+  </section>
+
+  <section class="c bq">
+    <p class="lbl">Latest projects <span class="right"><a href="https://openreview.net/forum?id=XQZMISj5W3">Paper</a> &nbsp;·&nbsp; <a href="blobq-llm.html">Full report →</a></span></p>
+    <div class="bq-intro">
+      <h2>We integrated <em>BLOB-Q</em> in llama.cpp, pushing the size vs. quality Pareto frontier of Qwen3.8-27B</h2>
+      <p class="bq-lede">BLOB-Q drifts <b>15% less</b> in output than llama.cpp auto mix, and is <b>20% smaller and 15% faster</b> than Q4_K_M with the same task score.</p>
+    </div>
+    <div class="bq-col">
+      <h3 class="bq-sub">What it does differently, in 40 seconds</h3>
+      <div id="film"></div>
+    </div>
+    <div class="bq-col">
+      <div id="bq"></div>
+    </div>
+  </section>
+
+  <div id="papers" style="display:contents"></div>
+
+  <section class="c lanes-card">
+    <p class="lbl">Timeline <span class="right">school and work run in parallel</span></p>
+    <div class="lanes" id="lanes"></div>
+  </section>
+
+  <section class="c map">
+    <p class="lbl">I like to travel <span class="right">📍 Singapore, <span id="clock"></span></span></p>
+    <div id="map"></div>
+  </section>
+
+  <section class="c ask">
+    <p class="lbl">Happy to talk about</p>
+    <div>
+      <span>Model compression &amp; edge AI</span><span>Whether to sleep over RSI infra</span><span>Singapore stuff</span><span>Pour-over coffee</span><span>Modern jazz</span>
+    </div>
+  </section>
+  <section class="c ph">
+    <p class="lbl">Off the clock</p>
+    <div><button class="shot" type="button" data-cap="Bellagio, Italy" aria-label="Enlarge photo: Bellagio, Italy"><img src="assets/home/life-bellagio.jpg?v=c382a6c2" width="1000" height="1387" alt="Kaixin by Lake Como in Bellagio, Italy" loading="lazy"></button><button class="shot" type="button" data-live="assets/home/life-tsugaru.mp4?v=a80df5a4" data-cap="Tsugaru Strait, Japan · Dec 2022" aria-label="Enlarge photo: Tsugaru Strait, Japan, December 2022"><img src="assets/home/life-tsugaru.jpg?v=63f1203b" width="1000" height="1333" style="object-position: 50% 72%" alt="Snowy cliff path above rough winter waves at the Tsugaru Strait, Japan" loading="lazy"></button><button class="tune" type="button" aria-pressed="false" data-yt="Uby8JG3PdBs" data-start="363" data-title="Mzwandile" data-artist="Shabaka and the Ancestors" data-apple="https://music.apple.com/sg/album/mzwandile/1561230990?i=1561231245" aria-label="Play Mzwandile by Shabaka and the Ancestors"><img src="https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/34/9c/a3/349ca34c-87b6-a0a3-874d-a9cb7209dbc3/5060180322892.jpg/400x400bb.jpg" width="400" height="400" alt="Album cover: Wisdom of Elders, by Shabaka and the Ancestors" loading="lazy"><i></i></button></div>
+  </section>
+</div>
+
+<script src="assets/home/world-dots.js?v=9d8f8156"></script>
+<script src="assets/home/tl-common.js?v=a5b1a6f1"></script>
+<script src="assets/home/blobq-demo.js?v=664302f1"></script>
+<script src="assets/home/blobq-film.js?v=b0695881"></script>
+<script src="assets/home/liquid.js?v=0a28496e"></script>
+<script src="assets/home/glassbg.js?v=4c777376"></script>
+<script src="assets/home/nav.js?v=b4034cdf"></script>
+<script>
+  KX.clock(document.getElementById('clock'));
+  KX.mountBlobq(document.getElementById('bq'), { compact: true });
+  KX.mountFilm(document.getElementById('film'));
+  KX.folds();
+  KX.shots();
+  KX.tune();
+  KX.mountMap(document.getElementById('map'));
+
+  var tl = document.getElementById('tl');
+  if (tl) tl.innerHTML = KX.byYear().map(function (g) {
+    return '<li class="yr">' + g.year + '</li>' + g.items.map(function (e) {
+      return '<li class="ev"><span class="ic">' + KX.types[e.t].icon + '</span><span>' + e.h + '</span><span class="mo">' + KX.month(e) + '</span></li>';
+    }).join('');
+  }).join('');
+  var lanes = document.getElementById('lanes');
+  if (lanes) lanes.innerHTML = KX.lanesHTML();
+
+  document.getElementById('papers').innerHTML = KX.papers.map(function (p, i) {
+    return '<article class="c p" style="grid-area:p' + (i + 1) + '"><img src="' + p.img + '" width="' + p.size[0] + '" height="' + p.size[1] + '" alt="" loading="lazy"><div><em>' + p.venue + '</em><h3>' + p.short + '</h3><p>' + p.tldr + '</p>' +
+      '<footer>' + p.tags.map(function (t) { return '<span class="tg">' + t + '</span>'; }).join('') +
+      '<span class="lk"><a href="' + p.paper + '">paper</a>' + (p.code ? '<a href="' + p.code + '">code</a>' : '') + '</span></footer></div></article>';
+  }).join('');
+</script>
+<script>
+  KX.mountNav();
+  KX.glassCards('section.c, article.c');
+  if (matchMedia('(hover: hover) and (min-width: 901px)').matches) ['about-more', 'hire-more'].forEach(function (id) { KX.liquid(document.getElementById(id), { prop: '--pop-lg', bezel: 26, bend: 30, blur: 0, flatTop: true, before: 'blur(7px)', after: 'saturate(1.7)' }); });
+  KX.theme(document.getElementById('theme'));
+</script>
+</body>
+</html>

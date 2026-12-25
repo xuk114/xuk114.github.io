@@ -1,0 +1,218 @@
+---
+layout: bare
+permalink: /blobq-llm.html
+---
+<!doctype html>
+<html lang="en" class="glass">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Kaixin Xu</title>
+<meta name="description" content="We integrated BLOB-Q in llama.cpp, pushing the size vs. quality Pareto frontier of Qwen3.8-27B.">
+<link rel="canonical" href="https://xuk114.github.io/blobq-llm.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Kaixin Xu">
+<meta property="og:description" content="We integrated BLOB-Q in llama.cpp, pushing the size vs. quality Pareto frontier of Qwen3.8-27B.">
+<meta property="og:url" content="https://xuk114.github.io/blobq-llm.html">
+<meta name="google-site-verification" content="{{ site.google_site_verification }}">
+<meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
+<link rel="icon" href="images/favicon-32x32.png">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/home/bento.css?v=abe79a66">
+<link rel="stylesheet" href="assets/home/glass.css?v=eaa05b69">
+<link rel="stylesheet" href="assets/home/nav.css?v=c995642d">
+<style>
+  .rep { max-width: 780px; margin: 0 auto; padding: 28px 20px 120px; font-size: 16px; line-height: 1.65; }
+  .rep h1 { font-size: 36px; line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  .rep .by { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+  .rep .lead { font-size: 19px; line-height: 1.55; color: var(--fg); margin: 0 0 14px; }
+  .rep h2 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--fg); margin: 48px 0 12px; }
+  .rep p { margin: 0 0 14px; }
+  .rep ol, .rep ul { margin: 0 0 14px; padding-left: 22px; }
+  .rep li { margin-bottom: 8px; }
+  .rep .c { margin: 20px 0; }
+  .rep .cap { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .rep .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 24px 0 8px; }
+  .rep .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .tbl { overflow-x: auto; margin: 0 -22px; padding: 0 22px; }
+  .rep table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+  .rep th { text-align: right; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 0 10px 14px; white-space: nowrap; }
+  .rep td { text-align: right; padding: 9px 0 9px 14px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rep th:first-child, .rep td:first-child { text-align: left; padding-left: 0; white-space: normal; }
+  .rep th small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .rep tr.ours td { color: var(--fg); font-weight: 800; }
+  .rep tr.ours td:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; }
+  @media (max-width: 620px) { .rep h1 { font-size: 28px; } .rep .lead { font-size: 17px; } .rep .stats { grid-template-columns: minmax(0, 1fr); } .tbl { margin: 0 -18px; padding: 0 18px; }
+    .rep table { min-width: 0; font-size: 13px; } .rep th .w, .rep .trim th:nth-child(3), .rep .trim td:nth-child(3) { display: none; } .rep th, .rep td { padding-left: 10px; }
+    .rep table.all { min-width: 600px; } .rep .all td:first-child { min-width: 112px; } }
+</style>
+{% include analytics.html %}
+</head>
+<body>
+<main class="rep">
+  <h1>BLOB-Q on a laptop: a 27B LLM in 13.4 GB</h1>
+  <p class="by">Kaixin Xu · 24 December 2026 · experiment report</p>
+
+  <p class="lead">We integrated BLOB-Q with llama.cpp. At the same 13.4 GB (3.9 bits per weight), Qwen3.8-27B drifts 15% less from its reference output (KL divergence) than with llama.cpp's own automatic allocation, and the perplexity penalty drops from 2.0% to 1.0%.</p>
+  <p>The whole pipeline runs in about an hour on a laptop with 24 GB of memory. It needs no gradients and no changes to the llama.cpp code. The resulting model is 20% smaller than Q4_K_M and runs with a 128k context on the same machine.</p>
+
+  <div class="c" style="margin:22px 0"><div id="film"></div></div>
+
+  <div class="stats gains">
+    <div class="gain"><em>Same size · vs llama.cpp auto</em><p class="num">2.1×<small>smaller perplexity penalty</small></p><p class="bars"><span class="cmp"><span>llama.cpp auto</span><span class="tr"><i style="width:100%"></i></span><span>+1.99%</span></span><span class="cmp ours"><span>BLOB-Q</span><span class="tr"><i style="width:48.2%"></i></span><span>+0.96%</span></span></p></div>
+    <div class="gain"><em>Same size · vs hand-tuned mix</em><p class="num">2.8×<small>smaller perplexity penalty</small></p><p class="bars"><span class="cmp"><span>Hand-mixed</span><span class="tr"><i style="width:100%"></i></span><span>+2.68%</span></span><span class="cmp ours"><span>BLOB-Q</span><span class="tr"><i style="width:35.8%"></i></span><span>+0.96%</span></span></p></div>
+    <div class="gain"><em>vs Q4_K_M</em><p class="num">−20%<small>smaller file, &lt;1% perplexity cost</small></p><p class="bars"><span class="cmp"><span>Q4_K_M</span><span class="tr"><i style="width:100%"></i></span><span>16.8 GB</span></span><span class="cmp ours"><span>BLOB-Q</span><span class="tr"><i style="width:79.5%"></i></span><span>13.4 GB</span></span></p></div>
+  </div>
+
+  <h2>Against the baselines</h2>
+  <p>Of the three allocation methods at the same size, BLOB-Q stays closest to the reference: the lowest KL divergence, less than half the perplexity penalty of automatic allocation, and the highest top-1 agreement.</p>
+  <div class="c">
+    <div class="tbl">
+      <table class="trim">
+        <thead><tr><th>Scheme</th><th>Size<span class="w"> (GB)</span></th><th>Bits<span class="w"> / weight</span></th><th>KL<span class="w"> divergence</span></th><th>Perplexity</th><th>Top-1<span class="w"> agreement</span></th></tr></thead>
+        <tbody>
+          <tr><td>Q4_K_M (re-quantized, no imatrix)</td><td>16.81</td><td>4.92</td><td>—</td><td>+0.24%</td><td>93.35%</td></tr>
+          <tr><td>IQ4_XS (uniform)</td><td>15.31</td><td>4.48</td><td>0.034</td><td>−0.03%</td><td>91.93%</td></tr>
+          <tr><td>Hand-mixed by layer</td><td>13.41</td><td>3.92</td><td>0.061</td><td>+2.68%</td><td>90.00%</td></tr>
+          <tr class="ours"><td>BLOB-Q</td><td>13.37</td><td>3.91</td><td>0.051</td><td>+0.96%</td><td>90.70%</td></tr>
+          <tr><td>llama.cpp <code>--target-bpw 3.9</code></td><td>13.33</td><td>3.90</td><td>0.059</td><td>+1.99%</td><td>90.11%</td></tr>
+          <tr><td>IQ3_M (uniform)</td><td>12.77</td><td>3.74</td><td>0.070</td><td>+4.18%</td><td>89.25%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">KL divergence and perplexity: lower is better. Top-1 agreement is how often the model's first-choice token matches the reference's. Every metric is measured on held-out text against the same reference model, the Q4_K_M build that was deployed before. The first row is a fresh quantization in that same format, so it shows the noise floor of the measurement; its KL divergence is not available.</p>
+  </div>
+
+  <h2>Generation speed</h2>
+  <p>The three allocation methods at the same size generate at practically the same speed, 17.1 to 17.6 tok/s, so the quality gain of BLOB-Q does not cost speed. Against Q4_K_M, BLOB-Q writes 13–16% faster.</p>
+  <div class="c">
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Scheme (tok/s)</th><th>Code</th><th>Chinese</th><th>Prompt</th></tr></thead>
+        <tbody>
+          <tr><td>Q4_K_M</td><td>14.5 / 15.5</td><td>15.1 / 15.4</td><td>271 / 274</td></tr>
+          <tr><td>IQ4_XS (uniform)</td><td>17.0</td><td>17.0</td><td>292</td></tr>
+          <tr><td>Hand-mixed by layer</td><td>17.2</td><td>17.1</td><td>277</td></tr>
+          <tr class="ours"><td>BLOB-Q</td><td>17.4 / 17.4</td><td>17.3 / 17.2</td><td>285 / 284</td></tr>
+          <tr><td>llama.cpp <code>--target-bpw 3.9</code></td><td>17.6</td><td>17.5</td><td>283</td></tr>
+          <tr><td>IQ3_M (uniform)</td><td>17.1</td><td>16.4</td><td>274</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">llama.cpp with a 32k context, q4_0 KV cache, greedy decoding. 600 generated tokens each for code and Chinese; a 9,291-token prompt for reading. Two numbers are two runs. BLOB-Q was measured on 24 December, the others on 20 December, with the same script and settings.</p>
+  </div>
+  <p>IQ3_M is the smallest file and still not the fastest. Two things explain that. Between 3 and 4 bits, memory bandwidth stops being the only limit: decoding the format takes compute too, so a smaller file no longer buys much speed. And the gap is small: repeated runs of the same file differ by up to 7%, so a difference of 3% between builds should not be read as a ranking.</p>
+
+  <h2>Task scores</h2>
+  <p>All six builds answered the same 307 questions from five tasks. BLOB-Q has the highest total, 262, against 254 for Q4_K_M, whose file is a quarter larger. The compression costs no measurable task accuracy. The scores do not rank the builds, though: the whole spread is 8 questions, and the sampling error of a single total is about 6. What separates them is perplexity and KL divergence.</p>
+  <div class="c">
+    <div class="tbl">
+      <table class="all">
+        <thead><tr><th>Correct answers</th><th>Total<small>of 307</small></th><th>GSM8K<small>of 60</small></th><th>HumanEval<small>of 40</small></th><th>MMLU<small>of 100</small></th><th>C-Eval<small>of 100</small></th><th>Long docs<small>of 7</small></th></tr></thead>
+        <tbody>
+          <tr><td>Q4_K_M</td><td>254</td><td>48</td><td>39</td><td>79</td><td>81</td><td>7</td></tr>
+          <tr><td>IQ4_XS (uniform)</td><td>259</td><td>51</td><td>39</td><td>81</td><td>81</td><td>7</td></tr>
+          <tr><td>Hand-mixed by layer</td><td>260</td><td>54</td><td>37</td><td>84</td><td>78</td><td>7</td></tr>
+          <tr class="ours"><td>BLOB-Q</td><td>262</td><td>53</td><td>38</td><td>81</td><td>83</td><td>7</td></tr>
+          <tr><td>llama.cpp <code>--target-bpw 3.9</code></td><td>257</td><td>53</td><td>38</td><td>79</td><td>80</td><td>7</td></tr>
+          <tr><td>IQ3_M (uniform)</td><td>258</td><td>52</td><td>38</td><td>80</td><td>81</td><td>7</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">GSM8K is math word problems in English. HumanEval is Python, with the unit tests executed. MMLU is knowledge in English across 57 subjects, C-Eval knowledge in Chinese across 10. Long docs is retrieval and two-step reasoning over documents of about 80k tokens. Questions were drawn from each dataset with a fixed random seed. Multiple-choice answers count only the first option letter in the reply, and an answer in the wrong format counts as wrong.</p>
+    <p class="cap">llama.cpp, thinking off, greedy decoding, 128k context. Q4_K_M and IQ4_XS do not fit in GPU memory at 128k, so they ran at 96k with the last few layers on the CPU; the longest document still fits.</p>
+  </div>
+
+  <h2>Quality, size and speed together</h2>
+  <p>In the star plot, BLOB-Q reaches farther than the other two same-size builds on all three quality measures and matches them on size and speed. IQ4_XS has the best quality, in a file 15% larger. In the size view, the hand-mixed and automatic allocations sit roughly on the line between the two uniform formats, and BLOB-Q sits clearly below it.</p>
+  <div class="c">
+    <div id="bq"></div>
+    <p class="cap">Measured on 12,288 held-out tokens. Distortion is relative to the Q4_K_M reference. Speed is the average of code and Chinese from the table above. Pick a build to compare it with BLOB-Q. In the star plot, the rim is the best of the five builds on each axis. The centre is the worst build on the quality axes, Q4_K_M on the size axis, and zero on the speed axis.</p>
+  </div>
+
+  <h2>Method</h2>
+  <p><a href="https://openreview.net/forum?id=XQZMISj5W3">BLOB-Q</a> (ECCV 2026) is a mixed-precision post-training quantization method for vision transformers. This experiment brings it to GGUF quantization of an LLM: take the distortion of the whole model's output as the objective, use the fact that distortion adds up across parts of the model, and solve for the globally optimal bit allocation under a size budget with dynamic programming.</p>
+  <ol>
+    <li><b>Group.</b> The 64 layers are cut into segments of 8. Within each segment the weights are split into four kinds: attention input, attention output, FFN up-projection (up and gate) and FFN down-projection. That gives 32 groups.</li>
+    <li><b>Measure sensitivity.</b> Starting from the whole model at IQ4_XS, one group at a time is swapped to IQ3_S or to Q5_K, and the change in KL divergence of the final output distribution is measured. That is 64 runs.</li>
+    <li><b>Solve globally.</b> The total distortion is taken as the sum over groups, and dynamic programming picks the combination with the lowest total inside the 13.3 GB budget.</li>
+    <li><b>Assemble.</b> The model is stitched together tensor by tensor from three whole-model quantizations, following the allocation. Nothing is quantized again.</li>
+  </ol>
+  <p>llama.cpp's <code>--target-bpw</code> also mixes formats tensor by tensor under a size budget. The difference is the score. By default it <a href="https://github.com/ggml-org/llama.cpp/pull/15550">estimates each tensor's quantization error</a> from the weights and the imatrix, without measuring perplexity or the output distribution. Here every candidate is scored by the change it causes at the output of the whole model.</p>
+  <p>The difference from the paper: the paper gets each layer's distortion from the Hessian. One forward and backward pass over the calibration set gives the second-order information, and ½ ΔW(b)<sup>T</sup>HΔW(b) then turns the quantization error of a layer at each candidate bit width b into distortion at the output. The solver chooses b for every layer from those values. Here the distortion is measured group by group instead, and the candidate bit-widths are limited to the formats llama.cpp already has.</p>
+
+  <h2>What the allocation looks like</h2>
+  <p>Average bits per weight of each of the 32 groups, counted from the shipped file. Darker means more bits.</p>
+  <div class="c">
+    <div class="tbl">
+      <table class="bits">
+        <thead><tr><th>Layers</th><th>1–8</th><th>9–16</th><th>17–24</th><th>25–32</th><th>33–40</th><th>41–48</th><th>49–56</th><th>57–64</th></tr></thead>
+        <tbody>
+          <tr><th>Attention input<small>21% of weights</small></th><td class="b45">4.88</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b45">4.88</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td></tr>
+          <tr><th>Attention output<small>8% of weights</small></th><td class="b5">5.50</td><td class="b3">3.44</td><td class="b4">4.25</td><td class="b4">4.25</td><td class="b4">4.25</td><td class="b3">3.44</td><td class="b4">4.25</td><td class="b4">4.25</td></tr>
+          <tr><th>FFN up-projection<small>47% of weights</small></th><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b4">4.25</td><td class="b4">4.25</td></tr>
+          <tr><th>FFN down-projection<small>23% of weights</small></th><td class="b3">3.44</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b4">4.25</td><td class="b3">3.44</td><td class="b3">3.44</td><td class="b4">4.25</td><td class="b4">4.25</td></tr>
+          <tr class="avg"><th>Average</th><td>3.92</td><td>3.44</td><td>3.51</td><td>3.70</td><td>3.82</td><td>3.44</td><td>4.08</td><td>4.08</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <ul>
+    <li>Of the 32 groups, 19 drop to IQ3_S, 12 stay at IQ4_XS, and one, the attention output of the first 8 layers, goes up to Q5_K.</li>
+    <li>The group that tolerates compression worst is the FFN up-projection of the last 8 layers: dropping it to 3 bits adds 4.4 times the average group's distortion. Next is the attention input of the first 8 layers, at 2.2 times.</li>
+    <li>The bits go to both ends of the model. The FFN weights of the last 16 layers all stay at 4.25 bits, while layers 9–16 and 41–48 drop to 3.44 throughout.</li>
+    <li>The two attention input groups that stay at IQ4_XS show 4.88 bits, because llama.cpp's IQ4_XS recipe raises the QKV and V projections to Q5_K.</li>
+    <li>The additivity assumption holds. Relative to the whole-model IQ4_XS starting point, dynamic programming predicts a distortion increase of 0.019, and the increase measured on held-out text is 0.016.</li>
+  </ul>
+
+  <h2>Bits in the shipped file</h2>
+  <p>The shipped file holds 27.32B parameters at 3.91 bits per weight on average. This table counts the actual format of every tensor in it.</p>
+  <div class="c">
+    <div class="tbl">
+      <table class="trim">
+        <thead><tr><th>Format</th><th>Bits</th><th>Used for</th><th>Share</th><th>GB</th></tr></thead>
+        <tbody>
+          <tr><td>IQ3_S</td><td>3.44</td><td style="white-space:normal">The 19 squeezed groups</td><td>60.5%</td><td>7.10</td></tr>
+          <tr><td>IQ4_XS</td><td>4.25</td><td style="white-space:normal">The 12 kept groups, token embeddings and other weights</td><td>31.5%</td><td>4.58</td></tr>
+          <tr><td>Q6_K</td><td>6.56</td><td style="white-space:normal">Output layer</td><td>4.7%</td><td>1.04</td></tr>
+          <tr><td>Q5_K</td><td>5.50</td><td style="white-space:normal">Attention output of layers 1–8; QKV and V projections in kept groups</td><td>3.3%</td><td>0.62</td></tr>
+          <tr><td>F32</td><td>32</td><td style="white-space:normal">Normalization and small linear-attention parameters</td><td>&lt;0.1%</td><td>0.01</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>Setup</h2>
+  <ul>
+    <li><b>Model.</b> Qwen3.8-27B: 27.3B parameters, 64 layers.</li>
+    <li><b>Hardware.</b> An Apple M5 Pro laptop with 24 GB of unified memory. Quantization and evaluation both run on it, with llama.cpp.</li>
+    <li><b>Reference.</b> The output distribution of the previously deployed Q4_K_M build, perplexity 5.962.</li>
+    <li><b>Evaluation text.</b> 24 held-out chunks of 512 tokens, 12,288 tokens in total. Sensitivity is measured on a separate, non-overlapping text of 16 chunks of 512 tokens.</li>
+    <li><b>Baselines.</b> IQ4_XS and IQ3_M apply one format to the whole model. <code>--target-bpw 3.9</code> is llama.cpp's built-in per-tensor automatic allocation. The hand mix uses IQ3_S as its base, IQ4_XS for FFN down-projection and attention output, and Q5_K for attention V. Everything except the Q4_K_M row uses the same imatrix.</li>
+    <li><b>Time.</b> Quantizing the two donor builds, the 64 sensitivity runs, solving, assembling and evaluating take about an hour in total, not counting the imatrix computation.</li>
+  </ul>
+
+  <h2>Scope and limitations</h2>
+  <ul>
+    <li><b>The reference is Q4_K_M, not the full-precision model.</b> The metrics measure distance from Q4_K_M. The full-precision weights are 54.7 GB, more than this 24 GB machine can hold.</li>
+    <li><b>One model, one kind of text.</b> The held-out text is 12,288 tokens. The task scores cover 307 questions, and the differences between builds are within sampling error.</li>
+    <li><b>The allocation has 32 groups.</b> Finer groups need more sensitivity runs, and the time grows linearly with the number of groups.</li>
+    <li><b>The size is 0.3% over the target.</b> The budget was rounded to whole megabytes: 13.37 GB against 13.33 GB.</li>
+  </ul>
+</main>
+
+<script src="assets/home/tl-common.js?v=a5b1a6f1"></script>
+<script src="assets/home/blobq-demo.js?v=664302f1"></script>
+<script src="assets/home/blobq-film.js?v=b0695881"></script>
+<script src="assets/home/liquid.js?v=0a28496e"></script>
+<script src="assets/home/glassbg.js?v=4c777376"></script>
+<script src="assets/home/nav.js?v=b4034cdf"></script>
+<script>
+  KX.mountNav({ home: './', current: 1 });
+  KX.theme(document.getElementById('theme'));
+  KX.mountFilm(document.getElementById('film'));
+  KX.mountBlobq(document.getElementById('bq'));
+  KX.glassCards('.rep > .c, .rep .stats > div');
+</script>
+</body>
+</html>
