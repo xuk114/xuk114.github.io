@@ -15,8 +15,9 @@
 .nv-lens::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent), 0 6px 16px -6px rgba(0, 0, 0, .35); }
 .nv-tabs.drag, .nv-tabs.drag a { cursor: grabbing; }
 .nv-one { width: 46px; height: 46px; }
-.nv-one #theme { position: absolute; inset: 0; top: 0; right: 0; width: 100%; height: 100%; background: none; border: 0; box-shadow: none; color: var(--text); font-size: 17px; }
-.nv-one #theme:hover { color: var(--fg); }
+.nv-one #theme, .nv-home { position: absolute; inset: 0; top: 0; right: 0; width: 100%; height: 100%; background: none; border: 0; box-shadow: none; color: var(--text); font-size: 17px; }
+.nv-home { display: flex; align-items: center; justify-content: center; border-radius: 999px; text-decoration: none; }
+.nv-one #theme:hover, .nv-home:hover { color: var(--fg); }
 :root:has(.nv) { scroll-padding-bottom: 84px; } /* 键盘切换焦点时不被导航栏挡住 */
 
 /* 玻璃版：填充更薄，边缘交给折射和高光 */
@@ -33,5 +34,5 @@
   --nv-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 14px 30px -14px rgba(0, 0, 0, .9), inset 0 1px 1px rgba(255, 255, 255, .16); } }
 
 @media (max-width: 680px) { .nv-tabs .lg { display: none; } .nv-tabs .sm { display: inline; } }
-@media (max-width: 520px) { .nv { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); gap: 6px; } .nv-tabs { width: calc(100vw - 72px); } .nv-tabs a { flex: 1 1 auto; padding: 9px 0; font-size: 12.5px; letter-spacing: -.01em; } }
+@media (max-width: 520px) { .nv { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); gap: 6px; } .nv-tabs { width: calc(100vw - 72px); } .nv-one + .nv-tabs { width: calc(100vw - 124px); } .nv-tabs a { flex: 1 1 auto; padding: 9px 0; font-size: 12.5px; letter-spacing: -.01em; } }
 @media (prefers-reduced-transparency: reduce) { .nv .nv-bg { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }

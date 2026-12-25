@@ -285,23 +285,70 @@ window.KX = (function () {
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
   }
 
-  // ---- 音乐：点封面才加载 YouTube 播放器，在封面下面展开，跟着页面走（很宽的屏幕上悬浮在右下角，见 bento.css）；再点封面或 ✕ 关掉 ----
+  // ---- 音乐：点封面才加载 YouTube 播放器，悬浮在右下角，主页和报告页都一样 ----
+  // 两种大小：小条（.mini）点一下展开，点 – 或标题缩回。两侧空得下时默认完整，否则默认小条。
   function tune() {
-    var btn = document.querySelector('.tune'), dock = null, map = document.querySelector('.map'); if (!btn) return;
-    function hold(on) { if (map) { map.style.minHeight = on ? map.offsetHeight + 'px' : ''; map.style.alignSelf = on ? 'start' : ''; } } // 旁边的地图卡保持原高，不被播放器撑高
-    function close() { if (!dock) return; hold(false); dock.remove(); dock = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+    var btn = document.querySelector('.tune'), dock = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!btn) return;
+    sheet(function () { return !!dock; });
+    function close() { if (!dock) return; dock.remove(); dock = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); }
+    function size(mini) {
+      if (dock.classList.contains('mini') === mini) return; dock.classList.toggle('mini', mini);
+      if (!still) dock.animate([{ opacity: .4, transform: mini ? 'scale(1.15)' : 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
+    }
+    // 有的手机浏览器不许自动出声：几秒后还没开始放，就展开，让人能点到播放键
+    function watch(d) {
+      var f = d.querySelector('iframe'), state = null, n = 0, tm = setInterval(function () {
+        if (d !== dock || state === 1 || n++ > 40) return stop();
+        f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+        if (n > 8 && (state === -1 || state === 5 || state === 2)) { size(false); stop(); } // 3 = 正在缓冲，继续等
+      }, 400);
+      function hear(e) { if (e.source !== f.contentWindow) return; try { var m = JSON.parse(e.data), v = m.info && m.info.playerState; if (typeof v === 'number') state = v; } catch (x) {} }
+      function stop() { clearInterval(tm); window.removeEventListener('message', hear); }
+      window.addEventListener('message', hear);
+    }
     btn.addEventListener('click', function () {
       if (dock) return close();
       var id = btn.dataset.yt, from = '&start=' + btn.dataset.start, name = btn.dataset.title + ' by ' + btn.dataset.artist;
-      dock = document.createElement('section'); dock.className = 'dock'; dock.setAttribute('aria-label', 'Music player');
-      dock.innerHTML = '<p><b>' + btn.dataset.title + '<small>' + btn.dataset.artist + '</small></b><a target="_blank" rel="noopener" href="' + btn.dataset.apple + '">Apple Music</a><button type="button" aria-label="Close player">✕</button></p>' +
-        '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0' + from + '" title="' + name + '" allow="autoplay *; encrypted-media *; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
-      dock.querySelector('button').addEventListener('click', function () { close(); btn.focus({ preventScroll: true }); });
-      hold(true); btn.closest('section').appendChild(dock); btn.classList.add('on');
-      var h = dock.offsetHeight + 'px', side = getComputedStyle(dock).position === 'fixed';
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) dock.animate(side ? [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }] : [{ height: 0, marginTop: 0, opacity: 0 }, { height: h, opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' }).onfinish = reveal; else reveal();
-      function reveal() { if (dock && !side) dock.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } btn.setAttribute('aria-pressed', 'true');
+      dock = document.createElement('section'); dock.className = 'dock' + (matchMedia('(min-width: 1800px)').matches ? '' : ' mini'); dock.setAttribute('aria-label', 'Music player');
+      dock.innerHTML = '<p><button type="button" class="nm" title="Resize player">' + btn.dataset.title + '<small>' + btn.dataset.artist + '</small></button><a target="_blank" rel="noopener" href="' + btn.dataset.apple + '">Apple Music</a><button type="button" class="sm" aria-label="Shrink player">–</button><button type="button" class="x" aria-label="Close player">✕</button></p>' +
+        '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + from + '" title="' + name + '" allow="autoplay *; encrypted-media *; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+      dock.addEventListener('click', function (e) {
+        if (e.target.closest('.x')) { close(); btn.focus({ preventScroll: true }); }
+        else if (dock.classList.contains('mini')) size(false);
+        else if (e.target.closest('.sm, .nm')) size(true);
+      });
+      document.body.appendChild(dock); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); watch(dock);
+      if (!still) dock.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' });
     });
+  }
+
+  // ---- 放着音乐时点进报告：报告盖在主页上面打开，主页（和里面的播放器）不卸载，音乐不断 ----
+  // 地址栏、后退、前进都和真的换了页一样；没在放音乐时就是普通跳转。
+  function sheet(playing) {
+    var root = document.documentElement, fr = null, back = null, title = document.title;
+    function open(url) {
+      if (fr) return;
+      var f = fr = document.createElement('iframe'), film = window.film, was = !!(film && film.playing); f.className = 'sheet'; f.src = url; f.title = 'Report';
+      back = { y: window.pageYOffset, play: was }; document.body.appendChild(f);
+      (function wait() {
+        if (fr !== f) return; var d = null; try { d = f.contentDocument; } catch (e) {}
+        if (!d || d.URL === 'about:blank' || d.readyState === 'loading') return setTimeout(wait, 30);
+        d.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && a.host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; } }, true);
+        d.documentElement.style.overscrollBehavior = 'contain';
+        document.title = d.title; root.classList.add('sheet-on'); f.contentWindow.focus(); if (was) film.pause();
+      })();
+    }
+    function close() {
+      if (!fr) return; fr.remove(); fr = null; root.classList.remove('sheet-on'); document.title = title;
+      window.scrollTo({ top: back.y, behavior: 'auto' }); if (back.play) window.film.play();
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="blobq-llm.html"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !playing()) return;
+      e.preventDefault(); history.pushState({ sheet: a.href }, '', a.href); open(a.href);
+    });
+    window.addEventListener('popstate', function (e) { if (e.state && e.state.sheet) open(e.state.sheet); else close(); });
+    KX.sheetHome = function (url) { history.pushState(null, '', url); close(); }; // 报告导航栏上的回主页按钮调用
   }
 
   // ---- 深浅色 ----
@@ -320,6 +367,7 @@ window.KX = (function () {
     function now() { return root.classList.contains('dark') ? 'dark' : root.classList.contains('light') ? 'light' : sys(); }
     if (q) root.classList.add(q[1]); else pin(saved());
     if (mq.addEventListener) mq.addEventListener('change', function () { if (!q) pin(saved()); });
+    window.addEventListener('storage', function (e) { if (e.key === k && !q) pin(saved()); }); // 盖在上面的报告页换了主题，主页跟着换
     if (btn) btn.addEventListener('click', function () { pin(now() === 'dark' ? 'light' : 'dark'); });
   }
 

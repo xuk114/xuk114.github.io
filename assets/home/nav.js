@@ -1,19 +1,19 @@
 // 底部导航栏：标签 + 主题按钮。选中的底块带弹簧，可以像 iOS 标签栏一样按住左右拖。
-// KX.mountNav({ home: 'timeline-glass.html', current: 1 })：给了 home 表示在子页面上，标签跳回主页对应的位置。
+// KX.mountNav({ home: 'timeline-glass.html', tabs: [...] })：子页面用自己的章节做标签，左边多一个回主页的按钮。
 (function () {
   window.KX = window.KX || {};
   // [标签, 锚点 id, 主页上对应的元素, 窄屏短写]
-  var TABS = [['Home', 'top', '.me'], ['Latest Projects', 'latest', '.bq', 'Latest'], ['Papers', 'papers-1', '.p'], ['Working &amp; Education', 'timeline', '.lanes-card', 'Work &amp; Edu'], ['Miscs', 'miscs', '.map']];
+  var HOME = [['Home', 'top', '.me'], ['Latest Projects', 'latest', '.bq', 'Latest'], ['Papers', 'papers-1', '.p'], ['Working &amp; Education', 'timeline', '.lanes-card', 'Work &amp; Edu'], ['Miscs', 'miscs', '.map']];
   KX.mountNav = function (opt) {
     opt = opt || {};
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, n = TABS.length;
+    var TABS = opt.tabs || HOME, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, n = TABS.length;
     var nav = document.createElement('nav'); nav.className = 'nv'; nav.setAttribute('aria-label', 'Sections');
-    nav.innerHTML = '<div class="nv-tabs"><i class="nv-bg"></i><i class="nv-pill"></i>' + TABS.map(function (t) { return '<a href="' + (opt.home ? opt.home : '') + '#' + t[1] + '">' + (t[3] ? '<span class="lg">' + t[0] + '</span><span class="sm">' + t[3] + '</span>' : t[0]) + '</a>'; }).join('') + '<i class="nv-lens"></i></div>' +
+    nav.innerHTML = (opt.home ? '<div class="nv-one"><i class="nv-bg"></i><a class="nv-home" href="' + opt.home + '#latest" title="Homepage" aria-label="Back to homepage">←</a></div>' : '') + '<div class="nv-tabs"><i class="nv-bg"></i><i class="nv-pill"></i>' + TABS.map(function (t) { return '<a href="#' + t[1] + '">' + (t[3] ? '<span class="lg">' + t[0] + '</span><span class="sm">' + t[3] + '</span>' : t[0]) + '</a>'; }).join('') + '<i class="nv-lens"></i></div>' +
       '<div class="nv-one"><i class="nv-bg"></i><button id="theme" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button></div>';
     document.body.insertBefore(nav, document.body.firstChild);
     var bar = nav.querySelector('.nv-tabs'), pill = nav.querySelector('.nv-pill'), lens = nav.querySelector('.nv-lens'), as = [].slice.call(bar.querySelectorAll('a'));
-    var secs = opt.home ? [] : TABS.map(function (t) { var e = document.querySelector(t[2]); if (e) e.id = e.id || t[1]; return e; });
-    if (!opt.home) as.forEach(function (a, i) { if (secs[i]) a.href = '#' + secs[i].id; });
+    var secs = TABS.map(function (t) { var e = document.querySelector(t[2]); if (e) e.id = e.id || t[1]; return e; });
+    as.forEach(function (a, i) { if (secs[i]) a.href = '#' + secs[i].id; });
 
     // 每个标签的中心和宽度（标签长短不一），滑动时在相邻两个之间插值
     var mid = [], wid = [];
@@ -46,7 +46,6 @@
       if (jump || still) { x = i; v = lift = 0; place(); } else wake();
     }
     function go(i) {
-      if (opt.home) { location.href = as[i].href; return; }
       to(i); lock = Date.now() + 900;
       if (secs[i]) window.scrollTo({ top: i ? secs[i].getBoundingClientRect().top + window.pageYOffset - 24 : 0, behavior: still ? 'auto' : 'smooth' });
       if (history.replaceState) history.replaceState(null, '', i ? '#' + secs[i].id : location.pathname + location.search);
@@ -76,8 +75,15 @@
     }
     measure(); // 字体加载完、窗口变宽变窄时重新量
     if (window.ResizeObserver) { var ro = new ResizeObserver(function () { measure(); place(); }); as.forEach(function (a) { ro.observe(a); }); }
-    if (opt.home) { to(opt.current == null ? 0 : opt.current, true); }
-    else {
+    // 报告从主页上盖着打开过、又刷新了：此时后退只换网址不换页面，补一次加载
+    if (opt.home) {
+      var here = location.pathname; window.addEventListener('popstate', function () { if (location.pathname !== here) location.reload(); });
+      nav.querySelector('.nv-home').addEventListener('click', function (e) { // 盖在主页上面打开的：收起报告，回到离开时的位置，音乐不断
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        try { if (window !== parent && parent.KX && parent.KX.sheetHome) { e.preventDefault(); parent.KX.sheetHome(this.href.split('#')[0]); } } catch (x) {}
+      });
+    }
+    {
       // 从子页面带锚点跳过来：锚点是脚本加的，浏览器自己找不到，这里补一次定位
       var hs = secs.map(function (e) { return e && '#' + e.id; }).indexOf(location.hash);
       if (location.hash && hs > 0) { var jump = function () { window.scrollTo({ top: secs[hs].getBoundingClientRect().top + window.pageYOffset - 24, behavior: 'auto' }); }; jump(); window.addEventListener('load', jump); }

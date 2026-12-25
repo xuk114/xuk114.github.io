@@ -342,17 +342,22 @@ section.c.bq .bq-view { background: color-mix(in srgb, var(--fg) 7%, transparent
 .tune.on i::before { left: 11px; top: 11px; width: 10px; height: 10px; border: 0; border-radius: 2px; background: #16202c; }
 .tune:hover img { transform: scale(1.05); }
 .tune:focus-visible, .dock :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dock { margin-top: 14px; overflow: hidden; }
-.dock p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0 0 8px; font-size: 13.5px; }
-.dock b { color: var(--fg); font-weight: 700; flex: 1; line-height: 1.25; } .dock small { display: block; font-size: 12px; font-weight: 500; color: var(--text); } .dock a { color: var(--accent); font-size: 12.5px; font-weight: 600; text-decoration: none; }
-.dock button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--text); font-size: 12px; cursor: pointer; }
+.dock { position: fixed; z-index: 55; right: 18px; bottom: 18px; width: min(300px, 100vw - 20px); box-sizing: border-box; padding: 7px; border-radius: 22px; transform-origin: 100% 100%; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 50px rgba(40, 24, 10, .34); }
+.dock p { display: flex; align-items: center; gap: 6px; margin: 0; padding: 1px 0 6px 9px; }
+.dock button { flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--text); font-size: 12px; cursor: pointer; }
+.dock .nm { flex: 1; width: auto; height: auto; border-radius: 6px; background: none; text-align: left; font-family: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.25; color: var(--fg); }
+.dock small { display: block; font-size: 12px; font-weight: 500; color: var(--text); } .dock a { color: var(--accent); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; margin-right: 4px; }
 .dock iframe { display: block; width: 100%; height: 200px; border: 0; border-radius: 16px; background: #000; }
-/* 页面两侧空得下播放器时（内容宽 1120）悬浮在右下角，宽度随旁边的空白在 200 到 300 之间变（YouTube 要求至少 200）；没有 WebGL 的磨砂退路里卡片会困住 fixed，仍留在卡片内 */
-@media (min-width: 1500px) {
-  :root:is(.gl, :not(.glass)) .dock { position: fixed; z-index: 55; right: clamp(8px, 50vw - 780px, 18px); bottom: 18px; width: clamp(200px, 50vw - 584px, 300px); box-sizing: border-box; margin: 0; padding: 7px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 10px 50px rgba(40, 24, 10, .34); }
-  :root:is(.gl, :not(.glass)) .dock p { padding: 1px 2px 6px 9px; }
-  @media (max-width: 1799px) { :root:is(.gl, :not(.glass)) .dock p { flex-wrap: wrap; gap: 4px 8px; } .dock b { flex: 1 1 0; } .dock a { order: 3; flex-basis: 100%; } }
-  :root.gl .dock { background: color-mix(in srgb, var(--card) 78%, transparent); border-color: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
-}
+/* 小条：画面整体缩小，点哪里都是展开 */
+.dock.mini { width: auto; padding: 5px 7px 5px 85px; border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dock.mini p { height: 40px; padding: 0; } .dock.mini :is(small, a, .sm) { display: none; } .dock.mini .nm { padding-right: 4px; }
+.dock.mini iframe { position: absolute; left: 5px; top: 5px; width: 213px; height: 120px; transform: scale(.3334); transform-origin: 0 0; border-radius: 33px; pointer-events: none; }
+@media (hover: hover) { .glass .dock { background: color-mix(in srgb, var(--card) 78%, transparent); border-color: rgba(255, 255, 255, .35); -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); } }
+@media (max-width: 1290px) { .dock { right: 10px; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } } /* 让开底部导航栏 */
+/* 报告盖在主页上（tl-common.js 的 sheet）：主页藏起来但不卸载 */
+.sheet { position: fixed; z-index: 52; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); opacity: 0; pointer-events: none; }
+.sheet-on { overflow: hidden; }
+.sheet-on .sheet { opacity: 1; pointer-events: auto; transition: opacity .18s; }
+.sheet-on .grid, .sheet-on .nv { visibility: hidden; transition: visibility 0s .18s; }
 @media (max-width: 520px) { .tune i { right: 6px; bottom: 6px; scale: .82; transform-origin: 100% 100%; } }
 @media (prefers-reduced-motion: reduce) { .tune img { transition: none; } }
