@@ -133,10 +133,10 @@
 .glass .me.pic::before { z-index: 1; } /* 高光描边压在照片上面 */
 
 /* 胶囊控件：比卡片更亮的一层玻璃，上沿一道高光 */
-.glass .links a:not(.badge), .glass #theme, .glass .bq-pick button, .glass .ask div span, .glass .fold .more {
+.glass .links a, .glass #theme, .glass .bq-pick button, .glass .ask div span, .glass .fold .more {
   background: var(--cap); border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
 }
-.glass .links a:not(.badge):hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.glass .links a:hover { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .glass .bq-pick button.on { background: var(--fg); border-color: var(--fg); color: var(--bg); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22); }
 .glass #theme { color: var(--text); }
 .glass .fold .more { color: var(--accent); }

@@ -201,6 +201,12 @@ window.KX = (function () {
     update();
   }
 
+  // ---- 引用数：仓库里的爬虫每天更新这个文件；取不到就显示页面里写着的数字 ----
+  function cites(el) {
+    if (!el || !window.fetch) return;
+    fetch('https://cdn.jsdelivr.net/gh/xuk114/xuk114.github.io@google-scholar-stats/gs_data_shieldsio.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) { if (/^\d+$/.test(d.message)) el.textContent = d.message; }).catch(function () {});
+  }
+
   // ---- 新加坡实时时钟 ----
   function clock(el) {
     if (!el) return;
@@ -246,8 +252,10 @@ window.KX = (function () {
   // ---- 生活照：悬停放大，触屏点一下放大、再点任意处收起 ----
   function shots() {
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches, cur = null;
+    var desk = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 901px)');
+    function plain(btn) { return desk.matches && !!btn.closest('.bio'); } // 头像卡里的照片在电脑上已经够大，不再弹大图
     function show(btn, tap) {
-      if (cur && cur.btn === btn) return; hide();
+      if (plain(btn) || cur && cur.btn === btn) return; hide();
       var im = btn.querySelector('img'), r = btn.getBoundingClientRect(), k = im.getAttribute('height') / im.getAttribute('width');
       var W = Math.min(340, innerWidth - 32, (innerHeight - 24 - 50 - 80) / k + 16), box = document.createElement('figure'), big = im.cloneNode(), cap = document.createElement('figcaption');
       big.loading = 'eager'; cap.textContent = '📍 ' + btn.dataset.cap; box.className = 'shot-pop' + (tap ? ' tap' : ''); box.style.width = W - 16 + 'px';
@@ -275,7 +283,7 @@ window.KX = (function () {
       c.box.animate([{ clipPath: 'inset(0 0 0 0 round 22px)', opacity: 1 }, c.from], { duration: 240, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = function () { c.box.remove(); };
     }
     document.querySelectorAll('.shot').forEach(function (btn) {
-      var wait = 0;
+      var wait = 0; if (plain(btn)) btn.tabIndex = -1;
       btn.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') wait = setTimeout(function () { show(btn); }, 110); });
       btn.addEventListener('pointerleave', function (e) { clearTimeout(wait); if (e.pointerType === 'mouse') hide(); });
       btn.addEventListener('click', function (e) { e.stopPropagation(); clearTimeout(wait); if (cur && cur.tap) hide(); else if (!cur) show(btn, true); else if (cur.btn === btn && cur.video && cur.video.muted) { cur.video.muted = false; cur.video.currentTime = 0; cur.video.play().catch(function () {}); } });
@@ -295,12 +303,14 @@ window.KX = (function () {
       if (dock.classList.contains('mini') === mini) return; dock.classList.toggle('mini', mini);
       if (!still) dock.animate([{ opacity: .4, transform: mini ? 'scale(1.15)' : 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)' });
     }
-    // 有的手机浏览器不许自动出声：几秒后还没开始放，就展开，让人能点到播放键
+    // 几秒后正片还没开始（YouTube 先放广告，或手机浏览器不许自动出声），就展开，让人能点到"跳过"或播放键；
+    // 正片一开始再自动缩回。中途自己点过大小，就不再管。
     function watch(d) {
       var f = d.querySelector('iframe'), state = null, n = 0, tm = setInterval(function () {
-        if (d !== dock || state === 1 || n++ > 40) return stop();
-        f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
-        if (n > 8 && (state === -1 || state === 5 || state === 2)) { size(false); stop(); } // 3 = 正在缓冲，继续等
+        if (d !== dock || d.hands) return stop();
+        if (state === null) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+        if (state === 1) { if (d.auto) size(true); return stop(); }
+        if (++n > 8 && !d.auto && (state === -1 || state === 5 || state === 2) && d.classList.contains('mini')) { d.auto = true; size(false); } // 3 = 正在缓冲，继续等
       }, 400);
       function hear(e) { if (e.source !== f.contentWindow) return; try { var m = JSON.parse(e.data), v = m.info && m.info.playerState; if (typeof v === 'number') state = v; } catch (x) {} }
       function stop() { clearInterval(tm); window.removeEventListener('message', hear); }
@@ -314,8 +324,8 @@ window.KX = (function () {
         '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + from + '" title="' + name + '" allow="autoplay *; encrypted-media *; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
       dock.addEventListener('click', function (e) {
         if (e.target.closest('.x')) { close(); btn.focus({ preventScroll: true }); }
-        else if (dock.classList.contains('mini')) size(false);
-        else if (e.target.closest('.sm, .nm')) size(true);
+        else if (dock.classList.contains('mini')) { this.hands = true; size(false); }
+        else if (e.target.closest('.sm, .nm')) { this.hands = true; size(true); }
       });
       document.body.appendChild(dock); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); watch(dock);
       if (!still) dock.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' });
@@ -534,5 +544,5 @@ window.KX = (function () {
       }).join('');
   }
 
-  return { L: L, orgs: orgs, papers: papers, events: events, types: types, when: when, month: month, paper: paper, byYear: byYear, orgChip: orgChip, mountDemo: mountDemo, clock: clock, theme: theme, folds: folds, shots: shots, tune: tune, mountMap: mountMap, lanesHTML: lanesHTML };
+  return { L: L, orgs: orgs, papers: papers, events: events, types: types, when: when, month: month, paper: paper, byYear: byYear, orgChip: orgChip, mountDemo: mountDemo, clock: clock, cites: cites, theme: theme, folds: folds, shots: shots, tune: tune, mountMap: mountMap, lanesHTML: lanesHTML };
 })();

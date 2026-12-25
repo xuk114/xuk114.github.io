@@ -7,19 +7,19 @@ permalink: /blobq-llm.html
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Kaixin Xu</title>
+<title>BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Xu Kaixin</title>
 <meta name="description" content="We integrated BLOB-Q in llama.cpp, pushing the size vs. quality Pareto frontier of Qwen3.8-27B.">
 <link rel="canonical" href="https://xuk114.github.io/blobq-llm.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Kaixin Xu">
+<meta property="og:title" content="BLOB-Q on a laptop: a 27B LLM in 13.4 GB · Xu Kaixin">
 <meta property="og:description" content="We integrated BLOB-Q in llama.cpp, pushing the size vs. quality Pareto frontier of Qwen3.8-27B.">
 <meta property="og:url" content="https://xuk114.github.io/blobq-llm.html">
 <meta name="google-site-verification" content="{{ site.google_site_verification }}">
 <meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
 <link rel="icon" href="images/favicon-32x32.png">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/home/bento.css?v=be960ed1">
-<link rel="stylesheet" href="assets/home/glass.css?v=36f05988">
+<link rel="stylesheet" href="assets/home/bento.css?v=a4ec7ec3">
+<link rel="stylesheet" href="assets/home/glass.css?v=dbb21fb2">
 <link rel="stylesheet" href="assets/home/nav.css?v=52d264bf">
 <style>
   .rep { max-width: 780px; margin: 0 auto; padding: 28px 20px 120px; font-size: 16px; line-height: 1.65; }
@@ -51,7 +51,7 @@ permalink: /blobq-llm.html
 <body>
 <main class="rep">
   <h1>BLOB-Q on a laptop: a 27B LLM in 13.4 GB</h1>
-  <p class="by">Kaixin Xu · 24 December 2026 · experiment report</p>
+  <p class="by">Xu Kaixin · 24 December 2026 · experiment report</p>
 
   <p class="lead">We integrated BLOB-Q with llama.cpp. At the same 13.4 GB (3.9 bits per weight), Qwen3.8-27B drifts 15% less from its reference output (KL divergence) than with llama.cpp's own automatic allocation, and the perplexity penalty drops from 2.0% to 1.0%.</p>
   <p>The whole pipeline runs in about an hour on a laptop with 24 GB of memory. It needs no gradients and no changes to the llama.cpp code. The resulting model is 20% smaller than Q4_K_M and runs with a 128k context on the same machine.</p>
@@ -201,7 +201,7 @@ permalink: /blobq-llm.html
   </ul>
 </main>
 
-<script src="assets/home/tl-common.js?v=b81d7bde"></script>
+<script src="assets/home/tl-common.js?v=a4fc233a"></script>
 <script src="assets/home/blobq-demo.js?v=664302f1"></script>
 <script src="assets/home/blobq-film.js?v=76581d2d"></script>
 <script src="assets/home/liquid.js?v=0a28496e"></script>
