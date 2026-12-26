@@ -257,7 +257,7 @@ window.KX = (function () {
     function show(btn, tap) {
       if (plain(btn) || cur && cur.btn === btn) return; hide();
       var im = btn.querySelector('img'), r = btn.getBoundingClientRect(), k = im.getAttribute('height') / im.getAttribute('width');
-      var W = Math.min(340, innerWidth - 32, (innerHeight - 24 - 50 - 80) / k + 16), box = document.createElement('figure'), big = im.cloneNode(), cap = document.createElement('figcaption');
+      var W = Math.min(desk.matches && k < 1 ? 600 : 340, innerWidth - 32, (innerHeight - 24 - 50 - 80) / k + 16), box = document.createElement('figure'), big = im.cloneNode(), cap = document.createElement('figcaption');
       big.loading = 'eager'; cap.textContent = '📍 ' + btn.dataset.cap; box.className = 'shot-pop' + (tap ? ' tap' : ''); box.style.width = W - 16 + 'px';
       var media = document.createElement('div'); media.className = 'shot-media'; media.appendChild(big); box.appendChild(media); box.appendChild(cap); big.style.aspectRatio = 1 / k; document.body.appendChild(box);
       // 以缩略图为中心放大，不出屏幕，也不压到底部导航栏
